@@ -27,11 +27,14 @@ const WORST_PRODUCTS = 5;
 
 export interface AuditChannelScore {
   channel: string;
+  /** Channel slug (e.g. "shopify", "tiktok") for mapping to a brand icon. Absent on audits scored before this field existed. */
+  slug?: string;
   score: number;
 }
 
 export interface AuditBlocker {
   channel: string;
+  slug?: string;
   ruleKey: string;
   rule: string;
   failCount: number;
@@ -158,6 +161,7 @@ export function scoreAudit(products: Product[], channelsWithRules: { channel: Ch
         else
           blockers.set(key, {
             channel: channel.name,
+            slug: channel.slug,
             ruleKey: rule.key,
             rule: rule.label,
             failCount: 1,
@@ -186,7 +190,11 @@ export function scoreAudit(products: Product[], channelsWithRules: { channel: Ch
     issuesFixable,
     channelScores: channelsWithRules.map(({ channel }) => {
       const scores = scoresByChannel.get(channel.name) ?? [];
-      return { channel: channel.name, score: scores.length ? Math.round(scores.reduce((s, n) => s + n, 0) / scores.length) : 0 };
+      return {
+        channel: channel.name,
+        slug: channel.slug,
+        score: scores.length ? Math.round(scores.reduce((s, n) => s + n, 0) / scores.length) : 0,
+      };
     }),
     topBlockers: Array.from(blockers.values())
       .map((b) => ({ ...b, failRate: products.length ? b.failCount / products.length : 0 }))
